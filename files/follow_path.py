@@ -92,17 +92,38 @@ class Path:
 # Agent (minimal vehicle model the steering force is applied to)
 # --------------------------------------------------------------------------- #
 class Agent:
-    def __init__(self, position, max_speed: float = 200.0, max_force: float = 400.0):
+    def __init__(
+        self,
+        position,
+        max_speed: float = 200.0,
+        max_force: float = 400.0,
+        mass: float = 1.0,
+    ):
         self.position = Vector2(position)
         self.velocity = Vector2()
         self.max_speed = max_speed
         self.max_force = max_force
+        self.mass = mass
 
     def update(self, force: Vector2, dt: float) -> None:
-        self.velocity += force * dt          # unit mass: acceleration == force
+        """
+        Newton-Euler first-order (explicit Euler) integration:
+
+            a(t)      = F(t) / m
+            x(t + dt) = x(t) + v(t) * dt      <- uses the OLD velocity
+            v(t + dt) = v(t) + a(t) * dt
+
+        The position is advanced with the velocity from the start of the step,
+        before the velocity itself is updated.
+        """
+        acceleration = force / self.mass
+
+        self.position += self.velocity * dt
+        self.velocity += acceleration * dt
+
+        # Speed limit applied to the new velocity.
         if self.velocity.length() > self.max_speed:
             self.velocity.scale_to_length(self.max_speed)
-        self.position += self.velocity * dt
 
 
 # --------------------------------------------------------------------------- #
